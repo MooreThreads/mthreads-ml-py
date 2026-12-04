@@ -10,6 +10,11 @@ import traceback
 
 from pymtml import *
 
+# Every check is counted: an API that fails prints a line, and the script must
+# still exit non-zero, otherwise CI is green while the binding is broken.
+# `Not Supported` is the platform answering, not a defect, so it is a skip.
+RESULTS = {"passed": 0, "skipped": 0, "failed": 0}
+
 
 def print_section(title):
     print(f"\n{'='*60}")
@@ -27,12 +32,19 @@ def test_error(name, func):
     try:
         result = func()
         print_result(name, result)
+        RESULTS["passed"] += 1
         return True
+    except MTMLError_NotSupported as e:
+        print_result(name, f"[MTMLError: {e}] (not supported)")
+        RESULTS["skipped"] += 1
+        return False
     except MTMLError as e:
         print_result(name, f"[MTMLError: {e}]")
+        RESULTS["failed"] += 1
         return False
     except Exception as e:
         print_result(name, f"[Error: {e}]")
+        RESULTS["failed"] += 1
         return False
 
 
@@ -370,6 +382,12 @@ class MtmlTestSuite:
         print_section("Test Complete")
 
 
+# `test_error` is a helper called by main(), not a pytest case: pytest would
+# collect it and stop with "fixture 'name' not found". `make test` runs
+# `pytest test_*.py`, so keep it out of collection.
+test_error.__test__ = False
+
+
 def test_init_shutdown_cycle():
     """Test that library can be initialized and shutdown multiple times."""
     print_section("Init/Shutdown Cycle Test")
@@ -419,7 +437,13 @@ def main():
         traceback.print_exc()
         return 1
 
-    return 0
+    print_section("Result")
+    print(
+        f"  {RESULTS['passed']} passed, {RESULTS['skipped']} skipped"
+        f" (not supported), {RESULTS['failed']} failed"
+    )
+
+    return 1 if RESULTS["failed"] else 0
 
 
 if __name__ == "__main__":

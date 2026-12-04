@@ -2165,14 +2165,12 @@ class NVMLUtilization:
     memory: int
 
 
-class NVMLError(MTMLError):
-    def __new__(typ, value):
-        obj = super().__new__(MTMLError, value)
-
-        if not isinstance(obj, NVMLError):
-            obj.__class__ = NVMLError
-
-        return obj
+# pynvml's contract is that every NVMLError_* is an NVMLError, and callers
+# write `except NVMLError`. The MTML layer raises MTMLError (and its generated
+# subclasses), so an alias - as MANUAL.md documents - is what makes both
+# `except NVMLError` and `except MTMLError` catch every failure. A subclass
+# here would leave `except NVMLError` catching nothing.
+NVMLError = MTMLError
 
 
 def nvmlStructToFriendlyObject(struct):

@@ -268,6 +268,20 @@ def test_sglang_nvlink_full_connection(physical_device_ids, logger=None):
     return True
 
 
+# The probes above take the device list from main(); they are not pytest cases.
+# pytest collects a `test_*` function with arguments and stops with
+# "fixture 'devices' not found", which is what `make test` reported.
+for _probe in (
+    test_p2p_status,
+    test_topology_detection,
+    test_nvlink_apis,
+    test_device_info_apis,
+    test_ecc_apis,
+    test_sglang_nvlink_full_connection,
+):
+    _probe.__test__ = False
+
+
 def main():
     print("\n" + "=" * 60)
     print(" MTML sglang Compatibility Test Suite")

@@ -12,6 +12,10 @@ import traceback
 # Import pymtml as if it were pynvml
 import pymtml as pynvml
 
+# See test_pymtml.py: an API that fails must fail the run, and `Not Supported`
+# is a platform answer rather than a defect.
+RESULTS = {"passed": 0, "skipped": 0, "failed": 0}
+
 
 def print_section(title):
     print(f"\n{'='*60}")
@@ -29,12 +33,19 @@ def test_api(name, func):
     try:
         result = func()
         print_result(name, result)
+        RESULTS["passed"] += 1
         return True, result
+    except pynvml.NVMLError_NotSupported as e:
+        print_result(name, f"[NVMLError: {e}] (not supported)")
+        RESULTS["skipped"] += 1
+        return False, None
     except pynvml.NVMLError as e:
         print_result(name, f"[NVMLError: {e}]")
+        RESULTS["failed"] += 1
         return False, None
     except Exception as e:
         print_result(name, f"[Error: {e}]")
+        RESULTS["failed"] += 1
         return False, None
 
 
@@ -394,6 +405,11 @@ class PynvmlTestSuite:
         print_section("Test Complete")
 
 
+# `test_api` is a helper called by main(), not a pytest case: pytest would
+# collect it and stop with "fixture 'name' not found".
+test_api.__test__ = False
+
+
 def main():
     try:
         # Initialize library
@@ -420,7 +436,13 @@ def main():
         except Exception:
             pass
 
-    return 0
+    print_section("Result")
+    print(
+        f"  {RESULTS['passed']} passed, {RESULTS['skipped']} skipped"
+        f" (not supported), {RESULTS['failed']} failed"
+    )
+
+    return 1 if RESULTS["failed"] else 0
 
 
 if __name__ == "__main__":
