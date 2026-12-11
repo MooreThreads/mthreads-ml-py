@@ -60,7 +60,12 @@ make publish
 make all
 ```
 
+Every pull request runs the package build and import check. A change to the
+package version in `setup.py` on `main` triggers automated publishing.
+See [PUBLISH.md](PUBLISH.md) for Trusted Publishing setup and release instructions.
+
 ## Code Style Guidelines
+
 
 - **Formatter**: isort + black (not yapf)
 - **Linter**: flake8 with max-line-length=120
